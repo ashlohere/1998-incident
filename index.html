@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYS-XP-04: Maya's PC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    input, textarea, select, pre, .selectable { user-select: text; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: Tahoma, Arial, sans-serif;
+      background-color: #050505;
+    }
+
+    /* Classic Windows XP "Bliss" rolling green hills & blue sky wallpaper */
+    #desktop {
+      position: fixed;
+      inset: 0;
+      bottom: 34px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 140% 55% at 72% 105%, #3f8f29 0%, #2d6f1d 60%, transparent 61%),
+        radial-gradient(ellipse 120% 48% at 18% 102%, #59ad35 0%, #3d8726 58%, transparent 59%),
+        radial-gradient(ellipse 95% 32% at 52% 96%, #6ec13e 0%, #4d9a2e 55%, transparent 56%),
+        radial-gradient(ellipse 26% 7% at 22% 22%, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 75%),
+        radial-gradient(ellipse 32% 8% at 62% 16%, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 75%),
+        radial-gradient(ellipse 20% 6% at 82% 28%, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 75%),
+        linear-gradient(180deg, #1b65b8 0%, #4a93db 42%, #8fc4f2 68%, #bfe0fb 100%);
+    }
+
+    /* Sharp beveled retro Windows XP chrome */
+    .xp-window {
+      position: fixed;
+      background: #d4d0c8;
+      border: 2px solid;
+      border-color: #ffffff #404040 #404040 #ffffff;
+      box-shadow: 2px 3px 10px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      min-width: 260px;
+      min-height: 180px;
+      max-width: calc(100vw - 8px);
+      max-height: calc(100vh - 42px);
+    }
+
+    .xp-titlebar {
+      background: linear-gradient(90deg, #0a246a 0%, #3a6ea5 100%);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: move;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+
+    .xp-win-ctrl {
+      width: 18px;
+      height: 16px;
+      margin-left: 3px;
+      background: #d4d0c8;
+      color: #000000;
+      font-size: 10px;
+      font-weight: bold;
+      line-height: 12px;
+      border: 1px solid;
+      border-color: #ffffff #404040 #404040 #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .xp-win-ctrl:active {
+      border-color: #404040 #ffffff #ffffff #404040;
+    }
+
+    .xp-btn {
+      background: #d4d0c8;
+      color: #000000;
+      border: 2px solid;
+      border-color: #ffffff #404040 #404040 #ffffff;
+      padding: 3px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .xp-btn:active {
+      border-color: #404040 #ffffff #ffffff #404040;
+    }
+
+    .xp-inset {
+      background: #ffffff;
+      border: 2px solid;
+      border-color: #404040 #ffffff #ffffff #404040;
+    }
+
+    .win-resize-handle {
+      position: absolute;
+      right: 1px;
+      bottom: 1px;
+      width: 14px;
+      height: 14px;
+      cursor: nwse-resize;
+      touch-action: none;
+      background:
+        linear-gradient(135deg,
+          transparent 0%, transparent 45%,
+          #808080 46%, #808080 54%,
+          transparent 55%, transparent 70%,
+          #808080 71%, #808080 79%,
+          transparent 80%);
+    }
+
+    /* Desktop icons */
+    .desktop-icon {
+      position: relative;
+      width: 82px;
+      padding: 6px 4px;
+      text-align: center;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .desktop-icon:hover {
+      background: rgba(10, 36, 106, 0.25);
+      border: 1px dotted rgba(255, 255, 255, 0.7);
+    }
+    .desktop-icon span,
+    .desktop-icon svg {
+      pointer-events: none;
+    }
+    .icon-label {
+      color: #ffffff;
+      font-size: 11px;
+      line-height: 1.2;
+      text-shadow: 1px 1px 2px #000000, -1px -1px 2px #000000;
+      word-break: break-word;
+    }
+
+    /* Pulsing red notification badge - never blocks clicks */
+    .notify-dot,
+    .notif-dot {
+      position: absolute;
+      top: 4px;
+      right: 12px;
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background: #e11d48;
+      border: 1px solid #ffffff;
+      box-shadow: 0 0 6px #ff0033;
+      pointer-events: none;
+      animation: pulseDot 1.2s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    /* Taskbar */
+    #taskbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 34px;
+      background: linear-gradient(180deg, #245edb 0%, #1941a5 100%);
+      border-top: 2px solid #5c8df0;
+      display: flex;
+      align-items: center;
+      padding: 0 4px;
+      z-index: 9000;
+    }
+
+    #start-btn {
+      background: linear-gradient(180deg, #3c9d3c 0%, #2b7a2b 100%);
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 12px;
+      padding: 3px 12px;
+      border: 1px solid #1d571d;
+      border-radius: 2px;
+      margin-right: 8px;
+      cursor: pointer;
+    }
+
+    #start-menu {
+      position: fixed;
+      left: 0;
+      bottom: 34px;
+      width: 220px;
+      background: #d4d0c8;
+      border: 2px solid;
+      border-color: #ffffff #404040 #404040 #ffffff;
+      z-index: 9100;
+      box-shadow: 2px -2px 8px rgba(0,0,0,0.45);
+    }
+
+    .task-item {
+      background: #1b4fc2;
+      color: #ffffff;
+      font-size: 11px;
+      padding: 3px 8px;
+      margin-right: 4px;
+      border: 1px solid #4a7be0;
+      cursor: pointer;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .task-item.active {
+      background: #0d3285;
+      border-color: #93b4f5;
+    }
+
+    /* Screen shake & glitch effects */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-8px, 3px); }
+      40% { transform: translate(8px, -3px); }
+      60% { transform: translate(-6px, -2px); }
+      80% { transform: translate(6px, 2px); }
+    }
+    .shake {
+      animation: screenShake 0.35s linear;
+    }
+
+    @keyframes glitchRed {
+      0%, 100% { text-shadow: 2px 0 #ff0033, -2px 0 #00ffff; transform: translate(0); }
+      25% { text-shadow: -3px 0 #ff0033, 2px 0 #990000; transform: translate(-1px, 1px); }
+      50% { text-shadow: 3px 0 #ff0033, -1px 0 #ffffff; transform: translate(1px, -1px); }
+      75% { text-shadow: -2px 0 #ff0033, 2px 0 #550000; transform: translate(0, 1px); }
+    }
+    .glitch-text {
+      animation: glitchRed 0.45s infinite;
+    }
+
+    /* Ending scanline overlay */
+    .scanlines {
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.25) 0px,
+        rgba(0, 0, 0, 0.25) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    .you-row {
+      background: rgba(185, 28, 28, 0.25);
+      border-left: 3px solid #ef4444;
+      animation: flickerYou 1.6s infinite;
+    }
+    @keyframes flickerYou {
+      0%, 92%, 100% { opacity: 1; }
+      95% { opacity: 0.72; }
+    }
+  </style>
+</head>
+<body>
+  <!-- STAGE 1: Black Gate Screen -->
+  <div id="gate-screen" class="fixed inset-0 bg-[#050505] text-zinc-200 flex items-center justify-center p-4 z-[9990]">
+    <div id="gate-card" class="w-full max-w-md border border-zinc-800 bg-[#0b0b0b] p-6 shadow-2xl">
+      <div class="text-xs tracking-widest text-zinc-500 uppercase mb-1">SYS-XP-04 // LOCAL TERMINAL</div>
+      <h1 class="text-lg font-bold text-white mb-5">Identify Session Before Boot</h1>
+
+      <div class="space-y-4">
+        <div>
+          <label for="player-name" class="block text-xs text-zinc-400 mb-1">Your First Name / Alias</label>
+          <input id="player-name" type="text" maxlength="24" autocomplete="off" placeholder="Enter name..."
+            class="w-full bg-[#121212] border border-zinc-700 text-white px-3 py-2 text-sm focus:outline-none focus:border-zinc-400" />
+        </div>
+
+        <div>
+          <label for="player-gender" class="block text-xs text-zinc-400 mb-1">Select Gender</label>
+          <select id="player-gender"
+            class="w-full bg-[#121212] border border-zinc-700 text-white px-3 py-2 text-sm focus:outline-none focus:border-zinc-400">
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Non-binary">Non-binary</option>
+            <option value="Prefer not to say">Prefer not to say</option>
+          </select>
+        </div>
+
+        <div class="flex items-start gap-2 pt-1">
+          <input id="tos-check" type="checkbox" class="mt-1 accent-zinc-400 cursor-pointer" />
+          <label for="tos-check" class="text-xs text-zinc-400 leading-snug cursor-pointer">
+            I understand this is a fictional horror experience and accept the
+            <button type="button" onclick="openTosModal()" class="underline text-zinc-200 hover:text-white">Terms &amp; Disclaimer</button>.
+          </label>
+        </div>
+
+        <div id="gate-error" class="hidden text-xs font-mono text-red-500 glitch-text py-1"></div>
+
+        <button type="button" onclick="submitGate()"
+          class="w-full bg-zinc-200 text-black font-bold text-sm py-2.5 hover:bg-white transition cursor-pointer">
+          Continue
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terms & Disclaimer Modal -->
+  <div id="tos-modal" class="hidden fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-[9995]">
+    <div class="w-full max-w-lg bg-[#0d0d0d] border border-zinc-700 text-zinc-300 p-5 text-xs leading-relaxed space-y-3">
+      <div class="flex justify-between items-center border-b border-zinc-800 pb-2">
+        <span class="font-bold text-white uppercase tracking-wider">Terms &amp; Disclaimer (Fictional Experience)</span>
+        <button type="button" onclick="closeTosModal()" class="text-zinc-400 hover:text-white font-bold px-2 py-1">X</button>
+      </div>
+      <p><strong class="text-white">1. 100% Fiction:</strong> <em>SYS-XP-04</em> is a work of interactive fiction / ARG. All characters, incidents, entities ("Department 9"), and remote connection alerts are entirely fictional and not affiliated with any real person, agency, or organization.</p>
+      <p><strong class="text-white">2. No Real Surveillance:</strong> This page does not access your webcam, files, IP address, or personal device data. All terminal errors, command prompts, and tracking warnings are simulated visual effects.</p>
+      <p><strong class="text-white">3. Content Warning:</strong> Contains unsettling horror themes, psychological tension, glitching red text, and sudden synthesized sound effects. Not intended for players sensitive to flashing effects or anxiety triggers.</p>
+      <p><strong class="text-white">4. Entered Data:</strong> Do not enter your real full name or sensitive personal information. Only completed runs appear on the public ending leaderboard.</p>
+      <div class="pt-2 text-right">
+        <button type="button" onclick="closeTosModal()" class="bg-zinc-200 text-black font-bold px-4 py-1.5 hover:bg-white">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAGE 2: Black Personalized Story Screen -->
+  <div id="story-screen" class="hidden fixed inset-0 bg-[#050505] text-zinc-200 flex items-center justify-center p-6 z-[9980]">
+    <div class="w-full max-w-2xl space-y-6">
+      <div class="text-xs font-mono text-zinc-600 uppercase tracking-widest">OCTOBER 2004 // HOME OFFICE</div>
+      <div id="story-text" class="text-sm sm:text-base leading-relaxed font-serif text-zinc-200 whitespace-pre-wrap min-h-[180px]"></div>
+      <div class="flex items-center gap-3 pt-2">
+        <button id="power-on-btn" type="button" onclick="bootDesktop()"
+          class="hidden bg-zinc-200 text-black font-bold text-sm px-6 py-2.5 hover:bg-white cursor-pointer">
+          Power On PC
+        </button>
+        <button id="story-skip-btn" type="button" onclick="finishStoryTyping()"
+          class="text-xs text-zinc-500 hover:text-zinc-300 underline cursor-pointer">
+          Skip Text
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DESKTOP -->
+  <div id="desktop" class="hidden">
+    <div class="p-3 flex flex-col flex-wrap content-start gap-2 h-full w-fit">
+      <!-- Read_Me.txt -->
+      <div class="desktop-icon" onclick="AudioFX.click(); openApp('readme');">
+        <span id="dot-readme" class="notify-dot hidden"></span>
+        <svg width="36" height="36" viewBox="0 0 36 36">
+          <rect x="6" y="3" width="24" height="30" fill="#ffffff" stroke="#333333" stroke-width="1.5"/>
+          <line x1="10" y1="10" x2="26" y2="10" stroke="#444444" stroke-width="1.5"/>
+          <line x1="10" y1="15" x2="26" y2="15" stroke="#444444" stroke-width="1.5"/>
+          <line x1="10" y1="20" x2="22" y2="20" stroke="#444444" stroke-width="1.5"/>
+          <line x1="10" y1="25" x2="25" y2="25" stroke="#444444" stroke-width="1.5"/>
+        </svg>
+        <span class="icon-label">Read_Me.txt</span>
+      </div>
+
+      <!-- My Documents -->
+      <div class="desktop-icon" onclick="AudioFX.click(); openApp('docs');">
+        <span id="dot-docs" class="notify-dot hidden"></span>
+        <svg width="36" height="36" viewBox="0 0 36 36">
+          <path d="M3 10 L14 10 L17 14 L33 14 L33 31 L3 31 Z" fill="#f3c969" stroke="#6b5116" stroke-width="1.5"/>
+          <rect x="3" y="13" width="30" height="4" fill="#ffe08a"/>
+        </svg>
+        <span class="icon-label">My Documents</span>
+      </div>
+
+      <!-- Internet Explorer -->
+      <div class="desktop-icon" onclick="AudioFX.click(); openApp('ie');">
+        <span id="dot-ie" class="notify-dot hidden"></span>
+        <svg width="36" height="36" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="14" fill="#1e75c9" stroke="#0b3c70" stroke-width="1.5"/>
+          <ellipse cx="18" cy="18" rx="16" ry="6" fill="none" stroke="#ffd859" stroke-width="2" transform="rotate(-24 18 18)"/>
+          <text x="18" y="23" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="bold">e</text>
+        </svg>
+        <span class="icon-label">Internet Explorer</span>
+      </div>
+
+      <!-- AIM / Chatroom -->
+      <div class="desktop-icon" onclick="AudioFX.click(); openApp('aim');">
+        <span id="dot-aim" class="notify-dot hidden"></span>
+        <svg width="36" height="36" viewBox="0 0 36 36">
+          <path d="M5 7 H31 V25 H15 L8 31 V25 H5 Z" fill="#f5d962" stroke="#5c4c0a" stroke-width="1.5"/>
+          <circle cx="13" cy="16" r="2" fill="#222222"/>
+          <circle cx="18" cy="16" r="2" fill="#222222"/>
+          <circle cx="23" cy="16" r="2" fill="#222222"/>
+        </svg>
+        <span class="icon-label">AIM / Chatroom</span>
+      </div>
+
+      <!-- Recycle Bin -->
+      <div class="desktop-icon" onclick="AudioFX.click(); openApp('bin');">
+        <span id="dot-bin" class="notify-dot hidden"></span>
+        <svg width="36" height="36" viewBox="0 0 36 36">
+          <rect x="9" y="10" width="18" height="22" fill="#cfd6de" stroke="#454d57" stroke-width="1.5"/>
+          <line x1="7" y1="10" x2="29" y2="10" stroke="#454d57" stroke-width="2.5"/>
+          <line x1="14" y1="14" x2="14" y2="28" stroke="#6c7682" stroke-width="1.5"/>
+          <line x1="18" y1="14" x2="18" y2="28" stroke="#6c7682" stroke-width="1.5"/>
+          <line x1="22" y1="14" x2="22" y2="28" stroke="#6c7682" stroke-width="1.5"/>
+        </svg>
+        <span class="icon-label">Recycle Bin</span>
+      </div>
+
+      <!-- DEPT9_VAULT -->
+      <div class="desktop-icon" onclick="AudioFX.click(); openApp('vault');">
+        <span id="dot-vault" class="notify-dot hidden"></span>
+        <svg width="36" height="36" viewBox="0 0 36 36">
+          <rect x="5" y="14" width="26" height="18" fill="#5e656d" stroke="#222528" stroke-width="1.5"/>
+          <path d="M11 14 V10 A7 7 0 0 1 25 10 V14" fill="none" stroke="#222528" stroke-width="3"/>
+          <circle cx="18" cy="23" r="3" fill="#b91c1c"/>
+        </svg>
+        <span class="icon-label">DEPT9_VAULT</span>
+      </div>
+
+      <!-- ECHO v1.4 -->
+      <div class="desktop-icon" onclick="AudioFX.click(); openApp('echo');">
+        <span id="dot-echo" class="notify-dot hidden"></span>
+        <svg width="36" height="36" viewBox="0 0 36 36">
+          <rect x="4" y="6" width="28" height="24" fill="#111111" stroke="#555555" stroke-width="1.5"/>
+          <text x="8" y="21" fill="#34d399" font-family="monospace" font-size="11">&gt;_</text>
+        </svg>
+        <span class="icon-label">ECHO v1.4</span>
+      </div>
+    </div>
+
+    <div id="windows-layer"></div>
+  </div>
+
+  <!-- START MENU -->
+  <div id="start-menu" class="hidden">
+    <div class="bg-[#0a246a] text-white text-xs font-bold px-3 py-2" id="start-user-label">Maya's PC</div>
+    <div class="p-1 text-xs space-y-0.5">
+      <button type="button" class="w-full text-left px-3 py-1.5 hover:bg-[#0a246a] hover:text-white" onclick="openApp('readme'); toggleStartMenu();">Read_Me.txt</button>
+      <button type="button" class="w-full text-left px-3 py-1.5 hover:bg-[#0a246a] hover:text-white" onclick="openApp('docs'); toggleStartMenu();">My Documents</button>
+      <button type="button" class="w-full text-left px-3 py-1.5 hover:bg-[#0a246a] hover:text-white" onclick="openApp('ie'); toggleStartMenu();">Internet Explorer</button>
+      <button type="button" class="w-full text-left px-3 py-1.5 hover:bg-[#0a246a] hover:text-white" onclick="openApp('aim'); toggleStartMenu();">AIM / Chatroom</button>
+      <button type="button" class="w-full text-left px-3 py-1.5 hover:bg-[#0a246a] hover:text-white" onclick="openApp('bin'); toggleStartMenu();">Recycle Bin</button>
+      <button type="button" class="w-full text-left px-3 py-1.5 hover:bg-[#0a246a] hover:text-white" onclick="openApp('vault'); toggleStartMenu();">DEPT9_VAULT</button>
+      <button type="button" class="w-full text-left px-3 py-1.5 hover:bg-[#0a246a] hover:text-white" onclick="openApp('echo'); toggleStartMenu();">ECHO v1.4</button>
+    </div>
+  </div>
+
+  <!-- TASKBAR -->
+  <div id="taskbar" class="hidden">
+    <button id="start-btn" type="button" onclick="toggleStartMenu()">Start</button>
+    <div id="taskbar-items" class="flex-1 flex items-center overflow-hidden"></div>
+    <div id="clock" class="text-white text-[11px] px-2 border-l border-[#4a7be0]">03:14 AM</div>
+  </div>
+
+  <!-- BRIEF CMD.EXE FLICKER -->
+  <div id="cmd-flash" class="hidden fixed inset-0 bg-black text-zinc-200 font-mono text-xs sm:text-sm p-6 z-[9970]">
+    <pre id="cmd-flash-text" class="whitespace-pre-wrap"></pre>
+  </div>
+
+  <!-- FINALE OVERLAY -->
+  <div id="ending-overlay" class="hidden fixed inset-0 bg-[#050505] text-zinc-200 z-[9999] overflow-y-auto scanlines">
+    <div class="min-h-full flex flex-col items-center justify-center p-6 text-center space-y-6">
+      <div class="space-y-2">
+        <div class="text-xs font-mono tracking-widest text-red-700 uppercase">Connection Hijacked // Trace Confirmed</div>
+        <h1 class="text-3xl sm:text-5xl font-mono font-bold text-red-500 glitch-text">STATUS: You are not alone.</h1>
+        <p id="ending-sub" class="text-xs sm:text-sm text-zinc-400 font-mono max-w-xl mx-auto"></p>
+      </div>
+
+      <div id="monitoring-panel" class="hidden w-full max-w-3xl border border-red-900/70 bg-black/80 text-left font-mono text-xs shadow-2xl">
+        <div class="bg-red-950/60 border-b border-red-900 px-4 py-2 flex items-center justify-between">
+          <span class="text-red-400 font-bold tracking-wider">DEPT-9 // SUBJECTS CURRENTLY IN MONITORING</span>
+          <span class="text-red-300 text-[10px]">COMPLETED ONLY</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse">
+            <thead>
+              <tr class="text-zinc-500 border-b border-zinc-800">
+                <th class="text-left px-3 py-2">ID</th>
+                <th class="text-left px-3 py-2">ALIAS</th>
+                <th class="text-left px-3 py-2">CLEAR TIME</th>
+                <th class="text-left px-3 py-2">STATUS</th>
+              </tr>
+            </thead>
+            <tbody id="monitoring-tbody"></tbody>
+          </table>
+        </div>
+        <div class="border-t border-zinc-800 px-4 py-3 flex items-center justify-between">
+          <span class="text-zinc-500 text-[11px]">Live archive synced (local fallback active if offline).</span>
+          <button type="button" onclick="restartSession()"
+            class="bg-red-900/80 hover:bg-red-700 text-white px-4 py-1.5 font-bold cursor-pointer">
+            Restart Session
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var LOCAL_LOG_KEY = "xp04_play_log";
+
+      var state = {
+        playerName: "",
+        playerGender: "",
+        sessionId: "",
+        startedAt: 0,
+        zCounter: 100,
+        vaultUnlocked: false,
+        cmdTriggered: false,
+        stopDropped: false,
+        echoBooted: false,
+        endingShown: false,
+        activeWins: {},
+        storyTimer: null,
+        aimTimer: null,
+        aimDay: "day1",
+        aimSkip: false,
+        evidence: {
+          readme: false,
+          docsRead: {},
+          iePages: {},
+          aimDays: {},
+          binChecked: false
+        }
+      };
+
+      function getEvidenceStatus() {
+        var docsCount = Object.keys(state.evidence.docsRead).length;
+        var ieDone = !!(state.evidence.iePages.news && state.evidence.iePages.municipal);
+        var aimDone = !!(state.evidence.aimDays.day1 && state.evidence.aimDays.day2 && state.evidence.aimDays.day3 && state.evidence.binChecked);
+        var s1 = !!state.evidence.readme;
+        var s2 = docsCount >= 3;
+        var s3 = ieDone;
+        var s4 = aimDone;
+        var count = (s1 ? 1 : 0) + (s2 ? 1 : 0) + (s3 ? 1 : 0) + (s4 ? 1 : 0);
+        return { s1: s1, s2: s2, s3: s3, s4: s4, docsCount: docsCount, count: count, allDone: count === 4 };
+      }
+
+      function updateEchoTracker() {
+        var box = document.getElementById("echo-tracker");
+        if (!box) return;
+        var st = getEvidenceStatus();
+        box.innerHTML =
+          '<div class="font-bold text-[#34d399] mb-1">EVIDENCE VERIFICATION: ' + st.count + ' / 4 VERIFIED</div>' +
+          '<div class="space-y-0.5 text-[11px]">' +
+            '<div class="' + (st.s1 ? 'text-[#34d399]' : 'text-zinc-400') + '">' + (st.s1 ? '[X]' : '[ ]') + ' 1. Open Read_Me.txt</div>' +
+            '<div class="' + (st.s2 ? 'text-[#34d399]' : 'text-zinc-400') + '">' + (st.s2 ? '[X]' : '[ ]') + ' 2. Read 3+ My Documents files (' + Math.min(st.docsCount, 3) + '/3)</div>' +
+            '<div class="' + (st.s3 ? 'text-[#34d399]' : 'text-zinc-400') + '">' + (st.s3 ? '[X]' : '[ ]') + ' 3. IE: 1998 News + Municipal Survey</div>' +
+            '<div class="' + (st.s4 ? 'text-[#34d399]' : 'text-zinc-400') + '">' + (st.s4 ? '[X]' : '[ ]') + ' 4. AIM Days 1-3 + Inspect Recycle Bin</div>' +
+          '</div>';
+      }
+            if (this.ctx && this.ctx.state === "suspended") {
+              this.ctx.resume();
+            }
+          } catch (e) {}
+        },
+        click: function () {
+          try {
+            this.ensure();
+            if (!this.ctx) return;
+            var o = this.ctx.createOscillator();
+            var g = this.ctx.createGain();
+            o.type = "square";
+            o.frequency.setValueAtTime(620, this.ctx.currentTime);
+            g.gain.setValueAtTime(0.03, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.04);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start();
+            o.stop(this.ctx.currentTime + 0.045);
+          } catch (e) {}
+        },
+        typeClick: function () {
+          try {
+            this.ensure();
+            if (!this.ctx) return;
+            var o = this.ctx.createOscillator();
+            var g = this.ctx.createGain();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(900 + Math.random() * 250, this.ctx.currentTime);
+            g.gain.setValueAtTime(0.015, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.02);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start();
+            o.stop(this.ctx.currentTime + 0.022);
+          } catch (e) {}
+        },
+        errorBuzz: function () {
+          try {
+            this.ensure();
+            if (!this.ctx) return;
+            var o = this.ctx.createOscillator();
+            var g = this.ctx.createGain();
+            o.type = "sawtooth";
+            o.frequency.setValueAtTime(140, this.ctx.currentTime);
+            g.gain.setValueAtTime(0.09, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.28);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start();
+            o.stop(this.ctx.currentTime + 0.3);
+          } catch (e) {}
+        }
+      };
+      window.AudioFX = AudioFX;
+
+      function escapeHTML(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      /* Leetspeak-aware prohibited alias filter */
+      function isBannedName(raw) {
+        var cleaned = String(raw || "")
+          .toLowerCase()
+          .replace(/[\u200B-\u200D\uFEFF]/g, "")
+          .replace(/0/g, "o")
+          .replace(/[1!]/g, "i")
+          .replace(/3/g, "e")
+          .replace(/[4@]/g, "a")
+          .replace(/[5$]/g, "s")
+          .replace(/7/g, "t")
+          .replace(/[^a-z]/g, "")
+          .replace(/(.)\1{2,}/g, "$1$1");
+
+        var blocked = [
+          "nigger", "nigga", "nigr", "chink", "spic", "kike", "wetback",
+          "gook", "faggot", "fag", "tranny", "retard", "coon", "raghead",
+          "towelhead", "hitler", "nazi", "kkk", "paki", "jap"
+        ];
+        for (var i = 0; i < blocked.length; i++) {
+          if (cleaned.indexOf(blocked[i]) !== -1) return true;
+        }
+        return false;
+      }
+
+      /* Local + optional Firebase-safe play log helpers */
+      function readLocalLogs() {
+        try {
+          var raw = localStorage.getItem(LOCAL_LOG_KEY);
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function writeLocalLogs(arr) {
+        try {
+          localStorage.setItem(LOCAL_LOG_KEY, JSON.stringify(arr));
+        } catch (e) {}
+      }
+
+      function recordStartLocal() {
+        var logs = readLocalLogs();
+        var entry = {
+          id: state.sessionId,
+          name: state.playerName,
+          gender: state.playerGender,
+          status: "IN PROGRESS",
+          startedAt: new Date(state.startedAt).toISOString(),
+          completedAt: null,
+          durationSec: null
+        };
+        logs.push(entry);
+        writeLocalLogs(logs);
+      }
+
+      function recordCompletion() {
+        var now = Date.now();
+        var durationSec = Math.max(1, Math.round((now - state.startedAt) / 1000));
+        var logs = readLocalLogs();
+        var found = false;
+        for (var i = 0; i < logs.length; i++) {
+          if (logs[i].id === state.sessionId) {
+            logs[i].status = "COMPLETED";
+            logs[i].completedAt = new Date(now).toISOString();
+            logs[i].durationSec = durationSec;
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          logs.push({
+            id: state.sessionId,
+            name: state.playerName,
+            gender: state.playerGender,
+            status: "COMPLETED",
+            startedAt: new Date(state.startedAt).toISOString(),
+            completedAt: new Date(now).toISOString(),
+            durationSec: durationSec
+          });
+        }
+        writeLocalLogs(logs);
+      }
+
+      function formatDuration(sec) {
+        if (sec === null || sec === undefined || isNaN(sec)) return "--";
+        var m = Math.floor(sec / 60);
+        var s = sec % 60;
+        return m + "m " + (s < 10 ? "0" : "") + s + "s";
+      }
+
+      /* Full story content - plain English, emotional Maya & Amber, NO password giveaways */
+      function getDocsFiles() {
+        var p = state.playerName;
+        return {
+          "diary_aug12.txt":
+            "DIARY - AUGUST 12\n" +
+            "=================\n" +
+            "Normal week for once. Worked the double shift at the diner, came home exhausted, and found you asleep on the couch with the TV still glowing.\n\n" +
+            "Amber wouldn't even wait for me to take my boots off. He kept tapping my shin until I set his little yellow bowl down by the radiator. He always acts like he's guarding this whole hallway when it gets dark.\n\n" +
+            "I keep meaning to fix that porch light too. Every night it hums loud for a second and dims out.",
+
+          "diary_aug18.txt":
+            "DIARY - AUGUST 18\n" +
+            "=================\n" +
+            "Someone left the side gate unlatched again. I know I locked it after bringing in the trash because I tested the latch twice with my hip.\n\n" +
+            "When I stepped out to shut it, the street felt way too quiet. No crickets, no highway hum. Just a cold smell like wet mud coming off the creek road. Amber stood inside the screen door with his ears pinned flat, staring past the streetlight like somebody was standing in the dark.",
+
+          "diary_aug24.txt":
+            "DIARY - AUGUST 24\n" +
+            "=================\n" +
+            "I asked Mr. Alvarez across the street if his cable went out last night. He said no, everything worked fine, except his porch camera recorded static for four straight minutes right after three in the morning.\n\n" +
+            "He laughed it off and said it was just old wiring. I didn't tell him the same thing happened here while the hallway motion light flickered on by itself.\n\n" +
+            "I'm starting to save things on this old tower where nobody can accidentally wipe them.",
+
+          "diary_sep02.txt":
+            "DIARY - SEPTEMBER 2\n" +
+            "===================\n" +
+            "Something changed tonight. I don't think I'm being paranoid anymore.\n\n" +
+            "When I got home from work at 11:30 PM, the porch light was off even though I definitely flipped the switch before leaving. Amber wouldn't even walk into the foyer with me—he just stayed pressed against my shins with the fur along his back raised straight up, staring at the front deadbolt.\n\n" +
+            "Nothing inside looked stolen—my laptop was still on the table, cash jar untouched—but the chair in front of this old XP tower was pulled out six inches from the desk.\n\n" +
+            "I checked our county deed number against the 1998 Miller Creek ledger tonight. There wasn't just three names on that page. There was a fourth parcel marked 'RETURN CHECK.' It's our address. Department 9 didn't close the case in 1998—they just started checking who still lives inside this house.\n\n" +
+            "I locked everything real inside a private folder tonight. I didn't write the key down anywhere on this drive—just picked something only someone who lives in this house with us would ever know, paired with the year those three bodies turned up behind Miller Creek. If anything happens to me, I want you to know it wasn't random and I wasn't crazy.",
+
+          "unsent_to_you.txt":
+            "UNSENT LETTER - TO " + p.toUpperCase() + "\n" +
+            "================================\n" +
+            "Hey " + p + ",\n\n" +
+            "If you ever end up reading this, please don't be mad that I kept this from you. You always worry so much and I just wanted you to have one normal autumn without me dragging you into whatever is going on outside.\n\n" +
+            "Take care of Amber. He hates thunderstorms and he hates sleeping anywhere near the back door lately. Put the yellow bowl by the radiator so he actually eats.\n\n" +
+            "You're the best part of my life. I'm so sorry I didn't tell you sooner.",
+
+          "mom_voicemail.txt":
+            "VOICEMAIL WRITTEN DOWN (SEP 01)\n" +
+            "===============================\n" +
+            "\"Maya, honey, call me back when you get off work. Your uncle said the city finally fenced off the gravel bend behind Miller Creek again—the same spot they closed back in the late nineties after those hikers didn't come back.\n\n" +
+            "Keep the back door bolted tonight, alright? And tell " + p + " not to walk home past the drainage culvert after dark. Love you both.\"",
+
+          "lights_314am.txt":
+            "NOTE ABOUT THE HOUSE LIGHTS & INTERNET (3:14 AM)\n" +
+            "================================================\n" +
+            "Writing this down so I can prove to myself I'm not losing it:\n\n" +
+            "Aug 26 - 3:14 AM: Kitchen microwave clock reset to 12:00. Internet dropped dead for 4 minutes. Hallway motion light turned on.\n\n" +
+            "Aug 27 - 3:14 AM: Same exact minute. Internet died, router lights went solid red, and the fan on this XP tower spun up full speed even though I wasn't touching the mouse. Amber sat bolt upright on my bed and stared straight at the curtains without blinking.\n\n" +
+            "Aug 28 - 3:14 AM: I stayed awake staring at my wristwatch on purpose. At 3:13 it was quiet. At 3:14 the living room lamp flickered twice and the front doorknob rattled softly—just once, like someone testing if it was locked. Amber didn't make a sound; he just crawled under the desk and shook against my ankles.\n\n" +
+            "It's not a bad router. It's not a storm. Somebody is right outside the house doing this on a schedule.",
+
+          "groceries_errands.txt":
+            "GROCERIES & EVERYDAY ERRANDS\n" +
+            "============================\n" +
+            "- Milk, eggs, cheap cereal\n" +
+            "- Extra batteries for the hallway flashlight\n" +
+            "- Small bag of kibble for Amber (he won't eat the chicken flavor)\n" +
+            "- Pick up " + p + "'s prescription on Friday\n" +
+            "- Spare deadbolt chain from the hardware store",
+
+          "black_sedan_note.txt":
+            "LICENSE PLATE / SEDAN NOTE\n" +
+            "==========================\n" +
+            "Dark sedan parked across from the mailbox again—no front plate, tinted glass, engine off.\n\n" +
+            "It was there at 2:40 AM, gone by 3:20 AM. No tire marks on the wet shoulder afterward, just two puddles of murky water under where the front doors would have opened."
+        };
+      }
+
+      var IE_PAGES = {
+        news: {
+          title: "County Herald (Cached - 1998)",
+          url: "http://archive.local/herald/miller-creek-1998.html",
+          body:
+            "COUNTY HERALD — OCTOBER 14, 1998\n" +
+            "THREE UNIDENTIFIED BODIES RECOVERED BEHIND MILLER CREEK\n" +
+            "------------------------------------------------------\n" +
+            "State investigators sealed off the dry gravel embankment behind Miller Creek before sunrise Tuesday after a county surveyor discovered three adult bodies arranged roughly twelve feet apart facing the northeast tree line.\n\n" +
+            "According to a preliminary statement obtained before the case file was reassigned, none of the three showed defensive wounds, torn clothing, or signs of struggle. Yet preliminary fluid checks detected brackish creek water inside the lungs of all three victims—despite the embankment sitting forty yards uphill from the waterline and no rain recorded for eleven days.\n\n" +
+            "Every wristwatch recovered at the scene had stopped at exactly 3:14 AM. A county dispatch clerk who requested anonymity said all three eyes remained wide open and fixed in the same direction toward the unlit bend behind the culvert.\n\n" +
+            "Within six hours, municipal press officers ordered all local photos surrendered under an administrative hold referencing 'Department 9.' The case has remained unindexed since 1998."
+        },
+        municipal: {
+          title: "Municipal Summary (Redacted)",
+          url: "http://archive.local/records/dept9-hold-1998.txt",
+          body:
+            "MUNICIPAL RECORDS OFFICE — INTERNAL HOLD NOTICE (1998)\n" +
+            "------------------------------------------------------\n" +
+            "FILE REF: MC-1014-98 // TRANSFER TO DEPT-9\n\n" +
+            "Dental records and fingerprint cards for Subjects A, B, and C were pulled from county custody at 11:02 AM on October 15, 1998. No replacement duplicates are authorized for public inspection.\n\n" +
+            "FOURTH ENTRY (PARCEL 412-N — REDACTED RESIDENCE): One unaccounted-for entry was attached to the same 1998 survey map. Parcel coordinates correspond to the residential lot three blocks east of the culvert. Status marked: 'PERIODIC RETURN CHECK — DO NOT NOTIFY OCCUPANTS.'\n\n" +
+            "ADDENDUM (DEPUTY M. HALE): When we returned after dusk to collect marker flags, there was a pale figure standing motionless just outside the streetlight arc on the east side of the culvert. Did not respond to verbal commands or cruiser spotlight. When the spotlight swung off the gravel for two seconds, the figure was gone. The asphalt where it stood was soaked with cold, brackish water."
+        },
+        forum: {
+          title: "Local Board Thread (2004)",
+          url: "http://board.local/thread-4418.html",
+          body:
+            "LOCAL LATE-NIGHT FORUM — ARCHIVED THREAD (AUG 2004)\n" +
+            "---------------------------------------------------\n" +
+            "[pinecone99]: Did anyone else notice the streetlamps near the culvert cutting out at 3:14 AM again?\n\n" +
+            "[quiet_owl]: Don't joke about that road. My cousin was on the 1998 cleanup crew before Dept 9 shut it down. He still refuses to sleep with his bedroom blinds open.\n\n" +
+            "[maya_04]: Hey, did your cousin ever say what happened to the watches? Or why the water was warm when it shouldn't have been?\n\n" +
+            "[quiet_owl]: Delete your post, seriously. People have started losing internet right after talking about the 1998 bodies."
+        }
+      };
+
+      function getAimLogs() {
+        var p = state.playerName;
+        return {
+          day1: [
+            ["maya_04", "hey r u still up"],
+            ["dev_k", "yeah barely, just got off work. everything ok?"],
+            ["maya_04", "yeah i think so. just felt weird coming home tonight"],
+            ["dev_k", "u mean the streetlight thing again?"],
+            ["maya_04", "worse, Amber refused to go past the kitchen doorway for like 20 mins"],
+            ["dev_k", "maybe a raccoon outside?"],
+            ["maya_04", "no he doesn't act scared of raccoons. he barks at them. tonight he just stared and shook"],
+            ["dev_k", "ok thats kinda creepy ngl"],
+            ["maya_04", "right?? i put his yellow bowl by the radiator so he'd at least eat"],
+            ["dev_k", "how's " + p + " doing?"],
+            ["maya_04", "asleep thank god. i don't wanna freak them out"],
+            ["dev_k", "did u check the deadbolt?"],
+            ["maya_04", "twice. and i propped a chair under the back handle just in case"],
+            ["dev_k", "good. u want me to swing by tomorrow after class?"],
+            ["maya_04", "yeah please. bring coffee if u can"],
+            ["dev_k", "deal. hey stop staring at the hallway and get some sleep"],
+            ["maya_04", "haha okay okay"],
+            ["maya_04", "wait hold on my porch light just flickered off"],
+            ["dev_k", "bulb finally died?"],
+            ["maya_04", "idk maybe. goodnight dev"]
+          ],
+          day2: [
+            ["maya_04", "dev tell me im not losing my mind"],
+            ["dev_k", "im here whats going on"],
+            ["maya_04", "remember the 1998 article i sent u about miller creek?"],
+            ["dev_k", "the three bodies on the dry gravel? yeah why"],
+            ["maya_04", "the clock on my microwave reset to 12:00 at 3:14 am last night"],
+            ["dev_k", "could be a power blip"],
+            ["maya_04", "for four exact minutes? while my internet cut out and this pc fan went full blast?"],
+            ["dev_k", "okay no thats not a normal power blip"],
+            ["maya_04", "and Amber jumped straight under my desk. didn't even bark"],
+            ["dev_k", "did u look out the window?"],
+            ["maya_04", "yeah. dark sedan across from the mailbox. no front plate"],
+            ["dev_k", "u need to call the cops maya"],
+            ["maya_04", "and tell them what? that a parked car made my dog stare at the door?"],
+            ["dev_k", "then come stay at my place tonight. bring " + p + " and amber too"],
+            ["maya_04", "i can't just leave all our stuff. i'm backing up the 1998 pages offline tonight"],
+            ["dev_k", "why offline?"],
+            ["maya_04", "because the forum thread from last week is already wiped clean"],
+            ["dev_k", "who wipes a local forum thread??"],
+            ["maya_04", "the same people who sealed the 1998 files. i locked the real notes in a private folder"],
+            ["dev_k", "good. stay locked inside tonight ok?"],
+            ["maya_04", "i promise. talk tomorrow"]
+          ],
+          day3: [
+            ["maya_04", "dev r u there"],
+            ["maya_04", "please be awake"],
+            ["dev_k", "yeah im right here maya what happened"],
+            ["maya_04", "my doorknob just rattled once"],
+            ["dev_k", "it's 3:13 right now"],
+            ["maya_04", "i know. i'm sitting in the dark watching the clock"],
+            ["maya_04", "Amber is pressed right against my legs shaking"],
+            ["dev_k", "did u lock the bedroom door?"],
+            ["maya_04", "yeah. " + p + " is down the hall sleeping, i don't wanna wake them"],
+            ["dev_k", "i'm calling 911 right now"],
+            ["maya_04", "wait if something happens tell " + p + " to read my Read_Me file first"],
+            ["dev_k", "nothing is going to happen stop talking like that"],
+            ["maya_04", "i locked everything real inside the vault folder"],
+            ["dev_k", "what's the key in case i need to open it for them?"],
+            ["maya_04", "i won't type it in chat. someone could be reading this"],
+            ["maya_04", "just know it's something about our house and the year those bodies were found"],
+            ["dev_k", "maya my signal is breaking up"],
+            ["maya_04", "the lamp just flickered twice"],
+            ["maya_04", "tell " + p + " i love them the most"],
+            ["SYSTEM", "maya_04 has disconnected (connection reset)."]
+          ]
+        };
+      }
+
+      function getRecycleFiles() {
+        return {
+          "deleted_draft_1.txt":
+            "DELETED DRAFT 1\n===============\nI don't know if I'm imagining footsteps on the gravel behind the fence. Every time I turn the porch light on, the street looks empty, like nobody was ever there.",
+          "old_apology.txt":
+            "OLD APOLOGY\n===========\nSorry for snapping at you over the dishes last week. I've just been running on three hours of sleep and jumping at every car door outside.",
+          "weird_noise.txt":
+            "WEIRD NOISE NOTE\n================\nHeard low humming coming through the PC speakers even after I unplugged the audio cable. Amber stared straight at the tower until I turned off the power strip.",
+          "deleted_note.txt":
+            "DELETED NOTE\n============\nI shouldn't write the vault key down anywhere.\n\nIf you really know this house, you know who sits by my door waiting for the little yellow bowl.\nPair that name with the year the three bodies turned up behind Miller Creek.\nNo spaces."
+        };
+      }
+
+      function setDot(id, visible) {
+        var el = document.getElementById("dot-" + id);
+        if (!el) return;
+        if (visible) el.classList.remove("hidden");
+        else el.classList.add("hidden");
+      }
+
+      /* Stage 1 Gate */
+      window.openTosModal = function () {
+        document.getElementById("tos-modal").classList.remove("hidden");
+      };
+      window.closeTosModal = function () {
+        document.getElementById("tos-modal").classList.add("hidden");
+      };
+
+      function showGateError(msg) {
+        AudioFX.errorBuzz();
+        var err = document.getElementById("gate-error");
+        err.textContent = msg;
+        err.classList.remove("hidden");
+        var card = document.getElementById("gate-card");
+        card.classList.remove("shake");
+        void card.offsetWidth;
+        card.classList.add("shake");
+      }
+
+      window.submitGate = function () {
+        var nameInput = document.getElementById("player-name").value.trim();
+        var genderInput = document.getElementById("player-gender").value;
+        var tosChecked = document.getElementById("tos-check").checked;
+
+        if (!nameInput || !genderInput || !tosChecked) {
+          showGateError("ERROR: ENTER NAME, SELECT GENDER, AND ACCEPT TERMS.");
+          return;
+        }
+        if (isBannedName(nameInput)) {
+          showGateError("ERROR: PROHIBITED ALIAS — ENTRY REJECTED.");
+          return;
+        }
+
+        AudioFX.click();
+        state.playerName = nameInput;
+        state.playerGender = genderInput;
+        state.startedAt = Date.now();
+        state.sessionId = "subj_" + state.startedAt + "_" + Math.floor(Math.random() * 9999);
+        recordStartLocal();
+
+        document.getElementById("start-user-label").textContent = "Maya's PC (" + state.playerName + ")";
+        document.getElementById("gate-screen").classList.add("hidden");
+        document.getElementById("story-screen").classList.remove("hidden");
+        startStoryTyping();
+      };
+
+      /* Stage 2 Story */
+      var fullStoryStr = "";
+      var storyIdx = 0;
+
+      function startStoryTyping() {
+        fullStoryStr =
+          "Hey " + state.playerName + ".\n\n" +
+          "Your older sister Maya hasn't answered her phone in three days.\n\n" +
+          "The house feels too quiet tonight. Her bedroom lamp is still on, her keys are on the kitchen counter, " +
+          "and Amber won't stop sitting outside her door staring down the dark hallway.\n\n" +
+          "Her old 2004 Windows XP tower is humming on her desk. You pulled up the chair, moved the mouse, " +
+          "and waited for the screen to wake up.\n\n" +
+          "Find out where she went.";
+
+        storyIdx = 0;
+        var target = document.getElementById("story-text");
+        target.textContent = "";
+        if (state.storyTimer) clearInterval(state.storyTimer);
+        state.storyTimer = setInterval(function () {
+          if (storyIdx >= fullStoryStr.length) {
+            window.finishStoryTyping();
+            return;
+          }
+          target.textContent += fullStoryStr.charAt(storyIdx);
+          if (storyIdx % 3 === 0) AudioFX.typeClick();
+          storyIdx++;
+        }, 28);
+      }
+
+      window.finishStoryTyping = function () {
+        if (state.storyTimer) {
+          clearInterval(state.storyTimer);
+          state.storyTimer = null;
+        }
+        document.getElementById("story-text").textContent = fullStoryStr;
+        document.getElementById("power-on-btn").classList.remove("hidden");
+        document.getElementById("story-skip-btn").classList.add("hidden");
+      };
+
+      /* Boot Desktop & open ECHO v1.4 by default on the right */
+      window.bootDesktop = function () {
+        AudioFX.click();
+        document.getElementById("story-screen").classList.add("hidden");
+        document.getElementById("desktop").classList.remove("hidden");
+        document.getElementById("taskbar").classList.remove("hidden");
+        setDot("readme", true);
+
+        window.openApp("echo");
+        var echoWin = document.getElementById("win-echo");
+        if (echoWin) {
+          var rightX = Math.max(96, window.innerWidth - Math.min(460, window.innerWidth - 110) - 16);
+          echoWin.style.left = rightX + "px";
+          echoWin.style.top = "24px";
+          echoWin.style.zIndex = ++state.zCounter;
+        }
+      };
+
+      /* Taskbar & Start menu */
+      window.toggleStartMenu = function () {
+        AudioFX.click();
+        var menu = document.getElementById("start-menu");
+        menu.classList.toggle("hidden");
+      };
+
+      function refreshTaskbar() {
+        var bar = document.getElementById("taskbar-items");
+        bar.innerHTML = "";
+        var keys = Object.keys(state.activeWins);
+        for (var i = 0; i < keys.length; i++) {
+          var id = keys[i];
+          var meta = state.activeWins[id];
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "task-item" + (meta.minimized ? "" : " active");
+          btn.textContent = meta.title;
+          btn.setAttribute("data-win-id", id);
+          btn.onclick = function () {
+            var targetId = this.getAttribute("data-win-id");
+            var el = document.getElementById("win-" + targetId);
+            if (!el) return;
+            if (el.classList.contains("hidden")) {
+              el.classList.remove("hidden");
+              state.activeWins[targetId].minimized = false;
+            }
+            el.style.zIndex = ++state.zCounter;
+            refreshTaskbar();
+          };
+          bar.appendChild(btn);
+        }
+      }
+
+      /* Window creation, drag & resize */
+      function createWindow(id, title, contentHTML, width, height) {
+        var existing = document.getElementById("win-" + id);
+        if (existing) {
+          existing.classList.remove("hidden");
+          existing.style.zIndex = ++state.zCounter;
+          state.activeWins[id].minimized = false;
+          refreshTaskbar();
+          return existing;
+        }
+
+        var w = Math.min(width || 480, window.innerWidth - 16);
+        var h = Math.min(height || 360, window.innerHeight - 60);
+        var offsetCount = Object.keys(state.activeWins).length;
+        var left = Math.min(Math.max(12, 95 + (offsetCount % 5) * 24), Math.max(12, window.innerWidth - w - 12));
+        var top = Math.min(Math.max(12, 24 + (offsetCount % 5) * 22), Math.max(12, window.innerHeight - h - 46));
+
+        var win = document.createElement("div");
+        win.id = "win-" + id;
+        win.className = "xp-window";
+        win.style.width = w + "px";
+        win.style.height = h + "px";
+        win.style.left = left + "px";
+        win.style.top = top + "px";
+        win.style.zIndex = ++state.zCounter;
+
+        win.onpointerdown = function () {
+          win.style.zIndex = ++state.zCounter;
+        };
+
+        win.innerHTML =
+          '<div class="xp-titlebar" onpointerdown="startDrag(event, \'' + id + '\')">' +
+            '<span class="pointer-events-none truncate pr-2">' + escapeHTML(title) + '</span>' +
+            '<div class="flex items-center flex-shrink-0">' +
+              '<button type="button" class="xp-win-ctrl" onpointerdown="event.stopPropagation();" onclick="minimizeWindow(\'' + id + '\')">_</button>' +
+              '<button type="button" class="xp-win-ctrl" onpointerdown="event.stopPropagation();" onclick="closeWindow(\'' + id + '\')">X</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex-1 p-2 overflow-auto text-xs" id="win-body-' + id + '">' + contentHTML + '</div>' +
+          '<div class="win-resize-handle" title="Resize" onpointerdown="startResize(event, \'' + id + '\')"></div>';
+
+        document.getElementById("windows-layer").appendChild(win);
+        state.activeWins[id] = { title: title, minimized: false };
+        refreshTaskbar();
+        return win;
+      }
+
+      window.minimizeWindow = function (id) {
+        AudioFX.click();
+        var el = document.getElementById("win-" + id);
+        if (el) el.classList.add("hidden");
+        if (state.activeWins[id]) state.activeWins[id].minimized = true;
+        refreshTaskbar();
+      };
+
+      window.closeWindow = function (id) {
+        AudioFX.click();
+        var el = document.getElementById("win-" + id);
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+        delete state.activeWins[id];
+        refreshTaskbar();
+      };
+
+      var dragState = null;
+      var resizeState = null;
+
+      window.startDrag = function (e, id) {
+        var el = document.getElementById("win-" + id);
+        if (!el) return;
+        el.style.zIndex = ++state.zCounter;
+        var rect = el.getBoundingClientRect();
+        dragState = {
+          el: el,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top
+        };
+        document.addEventListener("pointermove", onDrag);
+        document.addEventListener("pointerup", stopDrag);
+        document.addEventListener("pointercancel", stopDrag);
+      };
+
+      function onDrag(e) {
+        if (!dragState) return;
+        var el = dragState.el;
+        var maxLeft = Math.max(0, window.innerWidth - 60);
+        var maxTop = Math.max(0, window.innerHeight - 70);
+        var nextLeft = Math.min(maxLeft, Math.max(-el.offsetWidth + 60, e.clientX - dragState.offsetX));
+        var nextTop = Math.min(maxTop, Math.max(0, e.clientY - dragState.offsetY));
+        el.style.left = nextLeft + "px";
+        el.style.top = nextTop + "px";
+      }
+
+      function stopDrag() {
+        dragState = null;
+        document.removeEventListener("pointermove", onDrag);
+        document.removeEventListener("pointerup", stopDrag);
+        document.removeEventListener("pointercancel", stopDrag);
+      }
+
+      window.startResize = function (e, id) {
+        var w = document.getElementById("win-" + id);
+        if (!w) return;
+        w.style.zIndex = ++state.zCounter;
+        e.preventDefault();
+        e.stopPropagation();
+        var rect = w.getBoundingClientRect();
+        resizeState = {
+          el: w,
+          startX: e.clientX,
+          startY: e.clientY,
+          startW: rect.width,
+          startH: rect.height
+        };
+        document.addEventListener("pointermove", onResize);
+        document.addEventListener("pointerup", stopResize);
+        document.addEventListener("pointercancel", stopResize);
+      };
+
+      function onResize(e) {
+        if (!resizeState) return;
+        var el = resizeState.el;
+        var maxW = Math.max(260, window.innerWidth - el.offsetLeft - 8);
+        var maxH = Math.max(180, window.innerHeight - el.offsetTop - 40);
+        var nextW = Math.min(maxW, Math.max(260, resizeState.startW + (e.clientX - resizeState.startX)));
+        var nextH = Math.min(maxH, Math.max(180, resizeState.startH + (e.clientY - resizeState.startY)));
+        el.style.width = nextW + "px";
+        el.style.height = nextH + "px";
+      }
+
+      function stopResize() {
+        resizeState = null;
+        document.removeEventListener("pointermove", onResize);
+        document.removeEventListener("pointerup", stopResize);
+        document.removeEventListener("pointercancel", stopResize);
+      }
+
+      /* App Openers */
+      window.openApp = function (app) {
+        if (app === "readme") {
+          state.evidence.readme = true;
+          updateEchoTracker();
+          setDot("readme", false);
+          setDot("docs", true);
+          var txt =
+            "Read_Me.txt\n" +
+            "===========\n\n" +
+            "Hey " + state.playerName + ",\n\n" +
+            "If you're sitting at this old desk reading this, it means I didn't make it home in time to explain everything myself.\n\n" +
+            "I love you the most, " + state.playerName + "—more than anyone or anything else in this world. Even when I was trying not to scare you, you were always the first thing on my mind.\n\n" +
+            "Make sure you feed Amber tonight, okay? You know he always sits right by my bedroom door staring down the hall when I'm late. Leave the little yellow bowl by the radiator—he hates eating near the back door ever since last month. Scratch behind his ears for me.\n\n" +
+            "Start with My Documents. Then open Internet Explorer to read the 1998 Miller Creek reports I saved offline before they disappeared. After that, open AIM / Chatroom and read all three nights (Day 1, Day 2, and Day 3)—that's where I actually talked through what happened before the connection cut out.\n\n" +
+            "Stay safe. Lock the deadbolt.\n" +
+            "- Maya";
+          createWindow("readme", "Read_Me.txt - Notepad", '<pre class="xp-inset p-3 whitespace-pre-wrap font-mono text-xs leading-relaxed h-full overflow-auto selectable">' + escapeHTML(txt) + '</pre>', 480, 380);
+          return;
+        }
+
+        if (app === "docs") {
+          setDot("docs", false);
+          setDot("ie", true);
+          var docs = getDocsFiles();
+          var names = Object.keys(docs);
+          var listHTML = "";
+          for (var i = 0; i < names.length; i++) {
+            listHTML += '<button type="button" class="w-full text-left px-2 py-1 hover:bg-[#0a246a] hover:text-white truncate" onclick="viewDocFile(\'' + names[i] + '\')">' + escapeHTML(names[i]) + '</button>';
+          }
+          var html =
+            '<div class="flex gap-2 h-full">' +
+              '<div class="xp-inset w-40 flex-shrink-0 overflow-auto p-1 space-y-0.5">' + listHTML + '</div>' +
+              '<pre id="doc-viewer" class="xp-inset flex-1 p-3 whitespace-pre-wrap font-mono text-xs leading-relaxed overflow-auto selectable">Select a file on the left to read.</pre>' +
+            '</div>';
+          createWindow("docs", "My Documents", html, 580, 390);
+          return;
+        }
+
+        if (app === "ie") {
+          setDot("ie", false);
+          setDot("aim", true);
+          var ieHTML =
+            '<div class="flex flex-col h-full gap-2">' +
+              '<div class="flex gap-1 flex-wrap">' +
+                '<button type="button" class="xp-btn" onclick="viewIEPage(\'news\')">1998 News Clipping</button>' +
+                '<button type="button" class="xp-btn" onclick="viewIEPage(\'municipal\')">Municipal Summary</button>' +
+                '<button type="button" class="xp-btn" onclick="viewIEPage(\'forum\')">2004 Forum Thread</button>' +
+              '</div>' +
+              '<div id="ie-url" class="xp-inset px-2 py-1 text-[11px] font-mono text-zinc-700">http://archive.local/herald/miller-creek-1998.html</div>' +
+              '<pre id="ie-viewer" class="xp-inset flex-1 p-3 whitespace-pre-wrap font-serif text-xs leading-relaxed overflow-auto selectable"></pre>' +
+            '</div>';
+          createWindow("ie", "Internet Explorer - Saved Offline Archives", ieHTML, 560, 390);
+          window.viewIEPage("news");
+          return;
+        }
+
+        if (app === "aim") {
+          setDot("aim", false);
+          setDot("bin", true);
+          var aimHTML =
+            '<div class="flex flex-col h-full gap-2">' +
+              '<div class="flex items-center justify-between flex-wrap gap-1">' +
+                '<div class="flex gap-1">' +
+                  '<button type="button" class="xp-btn" onclick="loadAimDay(\'day1\')">Day 1</button>' +
+                  '<button type="button" class="xp-btn" onclick="loadAimDay(\'day2\')">Day 2</button>' +
+                  '<button type="button" class="xp-btn" onclick="loadAimDay(\'day3\')">Day 3</button>' +
+                '</div>' +
+                '<button type="button" class="xp-btn" onclick="toggleAimSkip()">Skip Delay</button>' +
+              '</div>' +
+              '<div id="aim-feed" class="xp-inset flex-1 p-2 overflow-auto space-y-1 font-mono text-xs selectable"></div>' +
+            '</div>';
+          createWindow("aim", "AIM / Chatroom - Saved Logs", aimHTML, 500, 380);
+          window.loadAimDay("day1");
+          return;
+        }
+
+        if (app === "bin") {
+          state.evidence.binChecked = true;
+          updateEchoTracker();
+          setDot("bin", false);
+          setDot("vault", true);
+          triggerCmdFlashOnce();
+          var rFiles = getRecycleFiles();
+          if (state.stopDropped) {
+            rFiles["stop.txt"] =
+              "stop.txt\n========\nSTOP LOOKING.\n\nYou shouldn't have opened the archived logs.\nWe know whose computer this is.";
+          }
+          var rNames = Object.keys(rFiles);
+          var rList = "";
+          for (var r = 0; r < rNames.length; r++) {
+            rList += '<button type="button" class="w-full text-left px-2 py-1 hover:bg-[#0a246a] hover:text-white truncate" onclick="viewBinFile(\'' + rNames[r] + '\')">' + escapeHTML(rNames[r]) + '</button>';
+          }
+          var binHTML =
+            '<div class="flex gap-2 h-full">' +
+              '<div class="xp-inset w-36 flex-shrink-0 overflow-auto p-1 space-y-0.5">' + rList + '</div>' +
+              '<pre id="bin-viewer" class="xp-inset flex-1 p-3 whitespace-pre-wrap font-mono text-xs leading-relaxed overflow-auto selectable">Select a deleted file.</pre>' +
+            '</div>';
+          createWindow("bin", "Recycle Bin", binHTML, 520, 340);
+          return;
+        }
+
+        if (app === "vault") {
+          setDot("vault", false);
+          var st = getEvidenceStatus();
+          if (state.vaultUnlocked) {
+            renderVaultUnlocked();
+          } else if (!st.allDone) {
+            var missing = [];
+            if (!st.s1) missing.push("- Open and read Read_Me.txt");
+            if (!st.s2) missing.push("- Read at least 3 files inside My Documents (" + st.docsCount + "/3)");
+            if (!st.s3) missing.push("- Open BOTH the 1998 News Clipping and Municipal Summary in Internet Explorer");
+            if (!st.s4) missing.push("- Check AIM / Chatroom Days 1, 2, 3 AND inspect the Recycle Bin");
+            var lockHTML =
+              '<div class="xp-inset p-4 h-full flex flex-col justify-center space-y-3">' +
+                '<div class="font-bold text-sm text-red-800">DEPT9_VAULT // VERIFICATION INCOMPLETE (' + st.count + '/4)</div>' +
+                '<p class="text-xs leading-relaxed">Maya locked this folder behind a 4-stage trail so nobody skips what really happened. Read the remaining items first:</p>' +
+                '<pre class="bg-[#111] text-red-300 p-2.5 text-[11px] font-mono whitespace-pre-wrap">' + escapeHTML(missing.join("\n")) + '</pre>' +
+                '<div class="text-[11px] text-zinc-600">Progress is tracked live inside <strong>ECHO v1.4</strong>.</div>' +
+              '</div>';
+            createWindow("vault", "DEPT9_VAULT (LOCKED)", lockHTML, 460, 270);
+          } else {
+            var existingVault = document.getElementById("win-vault");
+            if (existingVault && existingVault.parentNode) {
+              existingVault.parentNode.removeChild(existingVault);
+              delete state.activeWins["vault"];
+            }
+            var vHTML =
+              '<div class="xp-inset p-4 h-full flex flex-col justify-center space-y-3">' +
+                '<div class="font-bold text-sm text-[#0a246a]">DEPT9_VAULT // ALL 4 STAGES VERIFIED</div>' +
+                '<p class="text-xs leading-relaxed">Riddle Prompt: <em>"The name of your pet, followed by the year of the incident."</em></p>' +
+                '<div class="flex gap-2">' +
+                  '<input id="vault-pass" type="text" placeholder="Enter key..." class="xp-inset px-2 py-1 flex-1 text-xs font-mono focus:outline-none" />' +
+                  '<button type="button" class="xp-btn font-bold" onclick="unlockVault()">Unlock</button>' +
+                '</div>' +
+                '<div id="vault-err" class="text-xs text-red-700 font-mono min-h-[16px]"></div>' +
+              '</div>';
+            createWindow("vault", "DEPT9_VAULT", vHTML, 420, 230);
+          }
+          return;
+        }
+
+        if (app === "echo") {
+          var echoHTML =
+            '<div class="flex flex-col h-full gap-2">' +
+              '<pre id="echo-log" class="bg-[#0b0d0e] text-[#34d399] font-mono text-xs p-3 flex-1 overflow-auto whitespace-pre-wrap border-2 border-[#404040] selectable"></pre>' +
+              '<div id="echo-tracker" class="bg-[#0b0d0e] border-2 border-[#404040] p-2 font-mono text-xs"></div>' +
+              '<div class="text-[10px] text-zinc-700">ECHO v1.4 // Passive Local Monitor</div>' +
+            '</div>';
+          createWindow("echo", "ECHO v1.4", echoHTML, 420, 340);
+          updateEchoTracker();
+          if (!state.echoBooted) {
+            state.echoBooted = true;
+            runEchoTypewriter(
+              "ECHO v1.4 INITIALIZED.\n" +
+              "HOST: MAYA_TOWER_2004\n" +
+              "ACTIVE USER: " + state.playerName.toUpperCase() + "\n" +
+              "LOCAL CLOCK DRIFT: 03:14 AM\n" +
+              "-----------------------------\n" +
+              "NOTE: DEPT9_VAULT requires\n" +
+              "4-stage evidence verification.\n" +
+              "Complete all items below.\n"
+            );
+          }
+          return;
+        }
+      };
+
+      window.viewDocFile = function (name) {
+        AudioFX.click();
+        var docs = getDocsFiles();
+        var viewer = document.getElementById("doc-viewer");
+        if (viewer && docs[name]) {
+          viewer.textContent = docs[name];
+          state.evidence.docsRead[name] = true;
+          updateEchoTracker();
+        }
+      };
+
+      window.viewIEPage = function (key) {
+        AudioFX.click();
+        var p = IE_PAGES[key];
+        if (!p) return;
+        state.evidence.iePages[key] = true;
+        updateEchoTracker();
+        var urlEl = document.getElementById("ie-url");
+        var vEl = document.getElementById("ie-viewer");
+        if (urlEl) urlEl.textContent = p.url;
+        if (vEl) vEl.textContent = p.body;
+      };
+
+      window.viewBinFile = function (name) {
+        AudioFX.click();
+        var files = getRecycleFiles();
+        if (state.stopDropped) {
+          files["stop.txt"] =
+            "stop.txt\n========\nSTOP LOOKING.\n\nYou shouldn't have opened the archived logs.\nWe know whose computer this is.";
+        }
+        var viewer = document.getElementById("bin-viewer");
+        if (viewer && files[name]) viewer.textContent = files[name];
+      };
+
+      window.toggleAimSkip = function () {
+        state.aimSkip = true;
+        window.loadAimDay(state.aimDay);
+      };
+
+      window.loadAimDay = function (day) {
+        AudioFX.click();
+        state.aimDay = day;
+        state.evidence.aimDays[day] = true;
+        updateEchoTracker();
+        if (state.aimTimer) {
+          clearInterval(state.aimTimer);
+          state.aimTimer = null;
+        }
+        var feed = document.getElementById("aim-feed");
+        if (!feed) return;
+        feed.innerHTML = "";
+        var lines = getAimLogs()[day] || [];
+
+        if (state.aimSkip) {
+          for (var i = 0; i < lines.length; i++) appendAimLine(feed, lines[i]);
+          return;
+        }
+
+        var idx = 0;
+        appendAimLine(feed, lines[idx++]);
+        state.aimTimer = setInterval(function () {
+          if (idx >= lines.length) {
+            clearInterval(state.aimTimer);
+            state.aimTimer = null;
+            return;
+          }
+          appendAimLine(feed, lines[idx++]);
+          AudioFX.typeClick();
+          feed.scrollTop = feed.scrollHeight;
+        }, 650);
+      };
+
+      function appendAimLine(feed, pair) {
+        var div = document.createElement("div");
+        var sender = pair[0];
+        var msg = pair[1];
+        if (sender === "SYSTEM") {
+          div.className = "text-red-700 font-bold pt-1";
+          div.textContent = "*** " + msg + " ***";
+        } else {
+          var color = sender === "maya_04" ? "text-blue-800" : "text-red-800";
+          div.innerHTML = '<span class="font-bold ' + color + '">' + escapeHTML(sender) + ':</span> ' + escapeHTML(msg);
+        }
+        feed.appendChild(div);
+      }
+
+      function runEchoTypewriter(text) {
+        var el = document.getElementById("echo-log");
+        if (!el) return;
+        var i = 0;
+        var timer = setInterval(function () {
+          var cur = document.getElementById("echo-log");
+          if (!cur || i >= text.length) {
+            clearInterval(timer);
+            return;
+          }
+          cur.textContent += text.charAt(i);
+          if (i % 4 === 0) AudioFX.typeClick();
+          cur.scrollTop = cur.scrollHeight;
+          i++;
+        }, 26);
+      }
+
+      /* Brief cmd.exe flicker & stop.txt drop */
+      function triggerCmdFlashOnce() {
+        if (state.cmdTriggered) return;
+        state.cmdTriggered = true;
+        state.stopDropped = true;
+
+        var overlay = document.getElementById("cmd-flash");
+        var text = document.getElementById("cmd-flash-text");
+        overlay.classList.remove("hidden");
+        text.textContent =
+          "C:\\WINDOWS\\system32\\cmd.exe\n" +
+          "> CHECKING LOCAL DIRECTORY...\n" +
+          "> DROPPING: C:\\RECYCLER\\stop.txt\n" +
+          "> REMOTE TRACE: STANDBY\n";
+        AudioFX.errorBuzz();
+        setTimeout(function () {
+          overlay.classList.add("hidden");
+        }, 900);
+      }
+
+      /* Vault unlock strictly by amber1998 (case-insensitive, trimmed) */
+      window.unlockVault = function () {
+        var inp = document.getElementById("vault-pass");
+        var err = document.getElementById("vault-err");
+        if (!inp) return;
+        var val = inp.value.trim().toLowerCase();
+        if (val === "amber1998") {
+          AudioFX.click();
+          state.vaultUnlocked = true;
+          renderVaultUnlocked();
+        } else {
+          AudioFX.errorBuzz();
+          if (err) err.textContent = "ACCESS DENIED. Read the clues carefully.";
+        }
+      };
+
+      function renderVaultUnlocked() {
+        var body = document.getElementById("win-body-vault");
+        var win = document.getElementById("win-vault");
+        if (win) {
+          win.style.width = Math.min(540, window.innerWidth - 16) + "px";
+          win.style.height = Math.min(400, window.innerHeight - 60) + "px";
+        }
+        var html =
+          '<div class="flex flex-col h-full gap-2">' +
+            '<div class="flex gap-1 flex-wrap">' +
+              '<button type="button" class="xp-btn" onclick="viewVaultFile(\'transcript\')">interview_transcript_1998.txt</button>' +
+              '<button type="button" class="xp-btn" onclick="viewVaultFile(\'letter\')">for_you_last.txt</button>' +
+              '<button type="button" class="xp-btn font-bold text-red-800" onclick="triggerEnding()">OPEN FINAL TRACE</button>' +
+            '</div>' +
+            '<pre id="vault-viewer" class="xp-inset flex-1 p-3 whitespace-pre-wrap font-mono text-xs leading-relaxed overflow-auto selectable"></pre>' +
+          '</div>';
+        if (body) body.innerHTML = html;
+        window.viewVaultFile("letter");
+      }
+
+      window.viewVaultFile = function (which) {
+        AudioFX.click();
+        var v = document.getElementById("vault-viewer");
+        if (!v) return;
+        if (which === "transcript") {
+          v.textContent =
+            "INTERVIEW TRANSCRIPT - OCTOBER 1998 (UNRELEASED)\n" +
+            "================================================\n" +
+            "Q: What did you see behind the gravel bend?\n" +
+            "A: Three people kneeling before they fell. No noise. Just cold water soaking up through dry rocks.\n\n" +
+            "Q: Did you recognize the person standing by the streetlight?\n" +
+            "A: It wasn't a person. It didn't blink and it didn't breathe. My watch stopped the second I looked at it—3:14 AM.\n\n" +
+            "[TAPE CUT - DEPT-9 ARCHIVE SEAL]";
+        } else {
+          v.textContent =
+            "for_you_last.txt\n" +
+            "================\n\n" +
+            state.playerName + ",\n\n" +
+            "If you unlocked this, you really do know our house and you really did read everything I left behind.\n\n" +
+            "I'm so proud of you. I love you the most. Take care of Amber, keep the yellow bowl by the radiator, and don't ever open the back door at 3:14 AM.\n\n" +
+            "Wait—the hallway light just turned on. My screen is flickering.\n\n" +
+            "Click OPEN FINAL TRACE only if you want to see who else is still watching.\n\n" +
+            "- Maya";
+        }
+      };
+
+      /* Ending & Completed-Only Monitoring Panel */
+      window.triggerEnding = function () {
+        if (state.endingShown) return;
+        state.endingShown = true;
+        AudioFX.errorBuzz();
+        recordCompletion();
+
+        var overlay = document.getElementById("ending-overlay");
+        var sub = document.getElementById("ending-sub");
+        overlay.classList.remove("hidden");
+        sub.textContent = "SESSION TERMINATED FOR " + state.playerName.toUpperCase() + ". YOUR TERMINAL RECORD HAS BEEN APPENDED.";
+
+        setTimeout(function () {
+          renderCompletedTable("monitoring-tbody");
+          document.getElementById("monitoring-panel").classList.remove("hidden");
+        }, 900);
+      };
+
+      function getCompletedLogs() {
+        var logs = readLocalLogs();
+        var done = [];
+        for (var i = 0; i < logs.length; i++) {
+          if (logs[i].status === "COMPLETED") done.push(logs[i]);
+        }
+        done.sort(function (a, b) {
+          return (a.durationSec || 999999) - (b.durationSec || 999999);
+        });
+        return done;
+      }
+
+      function renderCompletedTable(tbodyId) {
+        var tbody = document.getElementById(tbodyId);
+        if (!tbody) return;
+        tbody.innerHTML = "";
+        var done = getCompletedLogs();
+        if (done.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="px-3 py-3 text-zinc-500">No completed runs logged yet.</td></tr>';
+          return;
+        }
+        for (var i = 0; i < done.length; i++) {
+          var row = done[i];
+          var isYou = row.id === state.sessionId;
+          var tr = document.createElement("tr");
+          tr.className = "border-b border-zinc-800 " + (isYou ? "you-row text-red-200" : "text-zinc-300");
+          var idNum = "SUBJ-" + String(i + 1).padStart(3, "0");
+          tr.innerHTML =
+            '<td class="px-3 py-2">' + idNum + '</td>' +
+            '<td class="px-3 py-2">' + escapeHTML(row.name) + (isYou ? ' <span class="text-red-400 font-bold">[YOU]</span>' : '') + '</td>' +
+            '<td class="px-3 py-2">' + formatDuration(row.durationSec) + '</td>' +
+            '<td class="px-3 py-2 text-red-400">MONITORING</td>';
+          tbody.appendChild(tr);
+        }
+      }
+
+      window.restartSession = function () {
+        window.location.reload();
+      };
+
+      /* Hidden Ctrl + Shift + L Global Subject Log / Leaderboard */
+      function openAdminLog() {
+        var logs = readLocalLogs();
+        var rowsHTML = "";
+        var rank = 1;
+        for (var i = 0; i < logs.length; i++) {
+          var r = logs[i];
+          var isSelf = r.id === state.sessionId;
+          if (r.status !== "COMPLETED" && !isSelf) continue;
+          rowsHTML +=
+            '<tr class="border-b border-zinc-300">' +
+              '<td class="px-2 py-1">' + (r.status === "COMPLETED" ? rank++ : "--") + '</td>' +
+              '<td class="px-2 py-1">' + escapeHTML(r.name) + (isSelf ? ' [YOU]' : '') + '</td>' +
+              '<td class="px-2 py-1">' + escapeHTML(r.gender) + '</td>' +
+              '<td class="px-2 py-1">' + escapeHTML(r.status) + '</td>' +
+              '<td class="px-2 py-1">' + formatDuration(r.durationSec) + '</td>' +
+            '</tr>';
+        }
+        var html =
+          '<div class="flex flex-col h-full gap-2">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="font-bold">Completed Runs (+ Your Active Session)</span>' +
+              '<div class="flex gap-1">' +
+                '<button type="button" class="xp-btn" onclick="openAdminLogRefresh()">Refresh</button>' +
+                '<button type="button" class="xp-btn" onclick="exportLogsCSV()">Export CSV</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="xp-inset flex-1 overflow-auto">' +
+              '<table class="w-full text-left border-collapse text-xs">' +
+                '<thead><tr class="bg-zinc-200 border-b border-zinc-400">' +
+                  '<th class="px-2 py-1">#</th><th class="px-2 py-1">Alias</th><th class="px-2 py-1">Gender</th><th class="px-2 py-1">Status</th><th class="px-2 py-1">Time</th>' +
+                '</tr></thead>' +
+                '<tbody id="admin-tbody">' + rowsHTML + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>';
+        createWindow("adminlog", "Global Subject Log / Leaderboard", html, 540, 320);
+      }
+
+      window.openAdminLogRefresh = function () {
+        AudioFX.click();
+        closeWindow("adminlog");
+        openAdminLog();
+      };
+
+      window.exportLogsCSV = function () {
+        var logs = getCompletedLogs();
+        var csv = "Rank,Alias,Gender,Status,DurationSec,CompletedAt\n";
+        for (var i = 0; i < logs.length; i++) {
+          var r = logs[i];
+          csv += (i + 1) + ',"' + String(r.name).replace(/"/g, '""') + '","' + r.gender + '",' + r.status + ',' + (r.durationSec || "") + ',"' + (r.completedAt || "") + '"\n';
+        }
+        var blob = new Blob([csv], { type: "text/csv" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "sys_xp_04_completed_logs.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      };
+
+      document.addEventListener("keydown", function (e) {
+        if (e.ctrlKey && e.shiftKey && (e.key === "L" || e.key === "l")) {
+          e.preventDefault();
+          openAdminLog();
+        }
+      });
+
+      /* Close Start menu when clicking outside */
+      document.addEventListener("click", function (e) {
+        var menu = document.getElementById("start-menu");
+        var btn = document.getElementById("start-btn");
+        if (!menu.classList.contains("hidden") && !menu.contains(e.target) && e.target !== btn) {
+          menu.classList.add("hidden");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
